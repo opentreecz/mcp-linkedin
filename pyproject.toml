@@ -15,7 +15,7 @@ authors = [
 ]
 keywords = ["mcp", "linkedin", "profile", "modelcontextprotocol", "llm", "automation"]
 dependencies = [
-    "mcp>=1.26.0,<2",
+    "mcp>=1.26.0,<3",
     "requests>=2.31.0,<3",
     "python-dotenv>=1.0.0,<2",
 ]
