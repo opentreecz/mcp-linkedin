@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "linkedin": {
+      "command": "/absolute/path/to/mcp-linkedin/.venv/bin/mcp-linkedin",
+      "args": ["--env-file", "/absolute/path/to/mcp-linkedin/.env"]
+    }
+  }
+}
