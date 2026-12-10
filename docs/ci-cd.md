@@ -76,10 +76,11 @@ A release publishes, in this order:
 2. the tag `vX.Y.Z`, pushed with git;
 3. a GitHub release with generated notes, the wheel and the sdist.
 
-Step 3 currently fails on GitHub's side: its Releases API returns HTTP 500 for SHA-256
-repositories during their preview. The workflow downgrades exactly that error to a warning,
-keeps the wheel and sdist as the run's `dist` artifact, and resumes creating releases as
-soon as GitHub fixes it. Install a release from its tag meanwhile:
+GitHub's Releases API cannot create tags in SHA-256 repositories during their preview
+(HTTP 500), so step 2 pushes the tag with git; creating the release for that tag works
+(v0.1.0). Should the API still answer HTTP 500, the workflow downgrades exactly that error
+to a warning and keeps the wheel and sdist as the run's `dist` artifact. Any release can
+also be installed from its tag:
 
 ```bash
 pip install "git+ssh://git@github.com/opentreecz/mcp-linkedin.git@vX.Y.Z"
@@ -114,7 +115,8 @@ Verified on 2026-12-10:
 | `actions/checkout` v7, git push/pull, tags pushed with git | Works |
 | Dependabot version updates and pull requests | Works |
 | GHCR image push (`context: .` instead of BuildKit's git context) | Works |
-| Releases API (`POST /repos/…/releases`) | HTTP 500, even for an existing tag |
+| Releases API creating the tag (`target_commitish`) | HTTP 500 |
+| Releases API for a tag pushed with git | Works (v0.1.0); one earlier probe also returned HTTP 500 |
 
 Report preview bugs in GitHub's SHA-256 repositories community discussion.
 
