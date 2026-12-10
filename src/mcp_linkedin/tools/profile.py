@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from mcp.server.fastmcp import FastMCP
-from mcp.server.fastmcp.exceptions import ToolError
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
 from mcp_linkedin.api_client import LinkedInAPIClient, LinkedInAPIError
 from mcp_linkedin.domains import PRIVATE_DOMAINS, PROFILE_DOMAINS, resolve_domain
@@ -20,7 +20,7 @@ NO_DATA_NOTE = (
 )
 
 
-def register_profile_tools(mcp: FastMCP, client: LinkedInAPIClient) -> None:
+def register_profile_tools(mcp: MCPServer, client: LinkedInAPIClient) -> None:
     """Register profile read and change-plan tools."""
 
     @mcp.tool()

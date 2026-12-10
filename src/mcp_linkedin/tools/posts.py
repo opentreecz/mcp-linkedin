@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from mcp.server.fastmcp import FastMCP
-from mcp.server.fastmcp.exceptions import ToolError
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
 from mcp_linkedin.api_client import LinkedInAPIClient, LinkedInAPIError
 
@@ -51,7 +51,7 @@ def build_ugc_post(
     }
 
 
-def register_post_tools(mcp: FastMCP, client: LinkedInAPIClient) -> None:
+def register_post_tools(mcp: MCPServer, client: LinkedInAPIClient) -> None:
     """Register posting tools."""
 
     @mcp.tool()

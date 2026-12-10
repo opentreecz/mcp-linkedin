@@ -1,4 +1,4 @@
-"""FastMCP server entry point for mcp_linkedin."""
+"""MCP server entry point for mcp_linkedin."""
 
 from __future__ import annotations
 
@@ -8,7 +8,8 @@ import os
 import sys
 
 from dotenv import load_dotenv
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
+from mcp.server.transport_security import TransportSecuritySettings
 
 from mcp_linkedin import __version__
 from mcp_linkedin.api_client import LinkedInAPIClient
@@ -40,10 +41,19 @@ INSTRUCTIONS = (
     "unless include_private=true."
 )
 
+# DNS rebinding protection for the HTTP transports: only loopback Host and Origin headers
+# are accepted, also when the server binds 0.0.0.0 inside a container. The SDK enables
+# this on its own only when the bind host itself is a loopback address.
+LOOPBACK_ONLY = TransportSecuritySettings(
+    enable_dns_rebinding_protection=True,
+    allowed_hosts=["127.0.0.1:*", "localhost:*", "[::1]:*"],
+    allowed_origins=["http://127.0.0.1:*", "http://localhost:*", "http://[::1]:*"],
+)
 
-def create_server(config: Config, client: LinkedInAPIClient | None = None) -> FastMCP:
-    """Create the FastMCP server with every LinkedIn tool registered."""
-    mcp = FastMCP("linkedin", instructions=INSTRUCTIONS)
+
+def create_server(config: Config, client: LinkedInAPIClient | None = None) -> MCPServer:
+    """Create the MCP server with every LinkedIn tool registered."""
+    mcp = MCPServer(name="linkedin", version=__version__, instructions=INSTRUCTIONS)
     api_client = client if client is not None else LinkedInAPIClient(config)
 
     register_identity_tools(mcp, api_client)
@@ -93,10 +103,15 @@ def main(argv: list[str] | None = None) -> None:
         args.transport,
         config.readonly,
     )
-    if args.transport != "stdio":
-        server.settings.host = args.host
-        server.settings.port = args.port
-    server.run(transport=args.transport)
+    if args.transport == "stdio":
+        server.run(transport="stdio")
+    else:
+        server.run(
+            transport=args.transport,
+            host=args.host,
+            port=args.port,
+            transport_security=LOOPBACK_ONLY,
+        )
 
 
 if __name__ == "__main__":

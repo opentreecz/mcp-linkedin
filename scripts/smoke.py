@@ -37,17 +37,17 @@ class SmokeTestError(Exception):
 
 async def _call(session: ClientSession, name: str, arguments: dict) -> dict:
     result = await session.call_tool(name, arguments)
-    if result.isError:
+    if result.is_error:
         raise SmokeTestError(f"{name} returned an error: {result.content}")
-    if not isinstance(result.structuredContent, dict):
+    if not isinstance(result.structured_content, dict):
         raise SmokeTestError(f"{name} returned no structured content")
-    return result.structuredContent
+    return result.structured_content
 
 
 async def run(args: argparse.Namespace) -> None:
     async with AsyncExitStack() as stack:
         if args.url:
-            read, write, _ = await stack.enter_async_context(streamable_http_client(args.url))
+            read, write = await stack.enter_async_context(streamable_http_client(args.url))
         else:
             command, *command_args = args.stdio
             params = StdioServerParameters(
@@ -59,7 +59,8 @@ async def run(args: argparse.Namespace) -> None:
         session = await stack.enter_async_context(ClientSession(read, write))
 
         init = await session.initialize()
-        print(f"connected: {init.serverInfo.name} (protocol {init.protocolVersion})")
+        server = init.server_info
+        print(f"connected: {server.name} {server.version} (protocol {init.protocol_version})")
 
         names = {tool.name for tool in (await session.list_tools()).tools}
         missing = EXPECTED_TOOLS - names

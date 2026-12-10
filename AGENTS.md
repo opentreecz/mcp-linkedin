@@ -1,6 +1,6 @@
 # mcp-linkedin — notes for AI agents
 
-MCP server (Python ≥3.10, FastMCP from the `mcp` SDK) that reads a LinkedIn member's data
+MCP server (Python ≥3.10, `MCPServer` from the `mcp` SDK v2) that reads a LinkedIn member's data
 and publishes posts through LinkedIn's official APIs.
 
 ## Layout
@@ -35,7 +35,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt -e .
 - Private data is redacted unless `include_private=true`; tokens never appear in tool
   results or errors.
 - The Member Snapshot API accepts only `Linkedin-Version: 202312`.
-- Tools return `dict[str, Any]` (builtin generics); `typing.Dict` makes FastMCP wrap
+- Tools return `dict[str, Any]` (builtin generics); `typing.Dict` makes `MCPServer` wrap
   results in `{"result": …}`.
 - Conventional Commits (`type(scope): description`); they drive the release version, see
   `docs/ci-cd.md`.

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from mcp.server.fastmcp import FastMCP
-from mcp.server.fastmcp.exceptions import ToolError
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
 from mcp_linkedin.api_client import TOKEN_ENV_VARS, LinkedInAPIClient, LinkedInAPIError
 from mcp_linkedin.redaction import redact_private
@@ -14,7 +14,7 @@ MEMBER_SCOPES = "openid profile email w_member_social"
 PORTABILITY_SCOPES = "r_dma_portability_self_serve"
 
 
-def register_identity_tools(mcp: FastMCP, client: LinkedInAPIClient) -> None:
+def register_identity_tools(mcp: MCPServer, client: LinkedInAPIClient) -> None:
     """Register identity and status tools."""
 
     @mcp.tool()

@@ -1,4 +1,4 @@
-"""Tests for the MCP tools, called through FastMCP (fake session, no network)."""
+"""Tests for the MCP tools, called through the MCP server (fake session, no network)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import asyncio
 import json
 
 import pytest
-from mcp.server.fastmcp.exceptions import ToolError
+from mcp.server.mcpserver.exceptions import ToolError
 
 from mcp_linkedin.api_client import LinkedInAPIClient
 from mcp_linkedin.server import create_server

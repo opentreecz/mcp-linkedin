@@ -86,15 +86,13 @@ def server(config: Config, client: LinkedInAPIClient):
 
 @pytest.fixture
 def call():
-    """Call a tool through FastMCP and return its structured result."""
+    """Call a tool through the MCP server and return its structured result."""
 
     def _call(server, name: str, arguments: dict[str, Any] | None = None) -> Any:
         result = asyncio.run(server.call_tool(name, arguments or {}))
-        if isinstance(result, tuple):
-            content, structured = result
-            if structured is not None:
-                return structured
-            result = content
-        return json.loads(result[0].text)
+        assert not result.is_error, result.content
+        if result.structured_content is not None:
+            return result.structured_content
+        return json.loads(result.content[0].text)
 
     return _call
