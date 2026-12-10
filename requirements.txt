@@ -1,0 +1,5 @@
+# Runtime dependencies pinned for the Docker image and CI; Dependabot keeps them
+# current. The supported version ranges for pip installs live in pyproject.toml.
+mcp==1.30.0
+python-dotenv==1.2.4
+requests==2.34.2
