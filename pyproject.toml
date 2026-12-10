@@ -55,3 +55,7 @@ select = ["E4", "E9", "F", "B", "I"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src", "."]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
