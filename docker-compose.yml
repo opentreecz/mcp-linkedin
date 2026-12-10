@@ -1,0 +1,21 @@
+services:
+  mcp-linkedin:
+    build:
+      context: .
+      args:
+        VERSION: ${MCP_LINKEDIN_VERSION:-0.0.0.dev0}
+    image: mcp-linkedin:local
+    container_name: mcp-linkedin
+    restart: unless-stopped
+    command: ["--transport", "streamable-http", "--host", "0.0.0.0", "--port", "8000"]
+    env_file:
+      - .env
+    ports:
+      # The MCP endpoint has no authentication and can publish posts: keep it on loopback.
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 2).close()"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
