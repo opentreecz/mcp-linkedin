@@ -122,6 +122,31 @@ def test_snapshot_propagates_other_errors(client, session) -> None:
         client.get_snapshot("PROFILE", max_pages=5)
 
 
+def test_member_authorizations_uses_the_portability_token(client, session) -> None:
+    session.add(200, {"elements": [{"memberComplianceScopes": ["DMA"]}]})
+    assert client.get_member_authorizations()["elements"][0]["memberComplianceScopes"] == ["DMA"]
+    call = session.calls[0]
+    assert call["url"] == "https://api.test/rest/memberAuthorizations"
+    assert call["params"] == {"q": "memberAndApplication"}
+    assert call["headers"]["Linkedin-Version"] == SNAPSHOT_API_VERSION
+    assert call["headers"]["Authorization"] == f"Bearer {client.config.portability_token}"
+
+
+def test_portability_403_names_the_portability_app(client, session) -> None:
+    session.add(403, {"message": "Not enough permissions to access: partnerApiMemberSnapshotData"})
+    with pytest.raises(LinkedInAPIError) as info:
+        client.get_snapshot("PROFILE", max_pages=1)
+    assert "Member Data Portability (Member) Default Company" in str(info.value)
+
+
+def test_member_403_keeps_the_generic_hint(client, session) -> None:
+    session.add(403, {"message": "Not enough permissions"})
+    with pytest.raises(LinkedInAPIError) as info:
+        client.get_userinfo()
+    assert "lacks the required scope" in str(info.value)
+    assert "Default Company" not in str(info.value)
+
+
 def test_check_writable_in_readonly_mode(config, session) -> None:
     config.readonly = True
     client = LinkedInAPIClient(config, session=session)

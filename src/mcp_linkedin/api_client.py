@@ -5,6 +5,7 @@ Every LinkedIn endpoint the server calls lives in this module:
 - ``GET  /v2/userinfo``              OpenID Connect identity (member token)
 - ``POST /v2/ugcPosts``              Share on LinkedIn (member token)
 - ``GET  /rest/memberSnapshotData``  DMA Member Data Portability (portability token)
+- ``GET  /rest/memberAuthorizations`` DMA grant check (portability token)
 """
 
 from __future__ import annotations
@@ -33,6 +34,12 @@ _STATUS_HINTS: dict[int, str] = {
     426: "LinkedIn rejected the API version header",
     429: "LinkedIn rate limit reached; retry later",
 }
+
+PORTABILITY_403_HINT = (
+    "LINKEDIN_PORTABILITY_TOKEN has no Member Data Portability grant; generate it from an app "
+    "linked to 'Member Data Portability (Member) Default Company' with the scope "
+    "r_dma_portability_self_serve"
+)
 
 
 class LinkedInAPIError(Exception):
@@ -128,6 +135,18 @@ class LinkedInAPIClient:
             pages += 1
         return {"domain": domain, "pages": pages, "complete": complete, "records": records}
 
+    def get_member_authorizations(self) -> dict[str, Any]:
+        """Return the member's DMA authorizations; succeeds only for a portability token."""
+        return self._json(
+            self._request(
+                "GET",
+                "/rest/memberAuthorizations",
+                "portability",
+                params={"q": "memberAndApplication"},
+                headers={"Linkedin-Version": SNAPSHOT_API_VERSION},
+            )
+        )
+
     # Internals
 
     def _request(
@@ -156,7 +175,8 @@ class LinkedInAPIClient:
             raise LinkedInAPIError(self._scrub(f"{method} {path} failed: {exc}")) from exc
         if response.status_code >= 400:
             raise LinkedInAPIError(
-                self._error_message(method, path, response), status=response.status_code
+                self._error_message(method, path, response, token_kind),
+                status=response.status_code,
             )
         return response
 
@@ -177,7 +197,9 @@ class LinkedInAPIClient:
             raise LinkedInAPIError("LinkedIn returned an unexpected JSON payload")
         return body
 
-    def _error_message(self, method: str, path: str, response: requests.Response) -> str:
+    def _error_message(
+        self, method: str, path: str, response: requests.Response, token_kind: TokenKind
+    ) -> str:
         detail = response.text[:500]
         try:
             body = response.json()
@@ -186,7 +208,10 @@ class LinkedInAPIClient:
         if isinstance(body, dict):
             detail = str(body.get("message") or body.get("error_description") or body)
         message = f"{method} {path} returned HTTP {response.status_code}: {detail}"
-        hint = _STATUS_HINTS.get(response.status_code)
+        if response.status_code == 403 and token_kind == "portability":
+            hint: str | None = PORTABILITY_403_HINT
+        else:
+            hint = _STATUS_HINTS.get(response.status_code)
         if hint:
             message = f"{message} ({hint})"
         return self._scrub(message)

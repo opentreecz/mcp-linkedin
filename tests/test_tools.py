@@ -32,13 +32,59 @@ def test_all_tools_are_registered(server) -> None:
     assert {tool.name for tool in tools} == EXPECTED_TOOLS
 
 
-def test_auth_status_never_returns_tokens(server, call, config) -> None:
+def test_auth_status_never_returns_tokens(server, call, config, session) -> None:
     status = call(server, "linkedin_auth_status")
     assert status["member_token"]["configured"] is True
     assert status["portability_token"]["configured"] is True
+    assert "check" not in status["member_token"]
     dumped = json.dumps(status)
     assert config.access_token not in dumped
     assert config.portability_token not in dumped
+    assert session.calls == []
+
+
+def test_auth_status_verify_reports_valid_tokens(server, call, session) -> None:
+    session.add(200, {"sub": "abc"})
+    session.add(200, {"elements": [{"memberComplianceScopes": ["DMA"]}]})
+    status = call(server, "linkedin_auth_status", {"verify": True})
+    assert status["member_token"]["check"] == {"valid": True}
+    assert status["portability_token"]["check"] == {"valid": True}
+
+
+def test_auth_status_verify_detects_the_same_token_twice(config, session, call) -> None:
+    config.portability_token = config.access_token
+    server = create_server(config, client=LinkedInAPIClient(config, session=session))
+    session.add(200, {"sub": "abc"})
+    status = call(server, "linkedin_auth_status", {"verify": True})
+    check = status["portability_token"]["check"]
+    assert check["valid"] is False
+    assert "same value" in check["error"]
+    assert len(session.calls) == 1
+    assert config.access_token not in json.dumps(status)
+
+
+def test_auth_status_verify_explains_a_token_from_the_wrong_app(server, call, session) -> None:
+    session.add(200, {"sub": "abc"})
+    session.add(
+        403,
+        {"message": "Not enough permissions to access: partnerApiMemberComplianceAuthorizations"},
+    )
+    check = call(server, "linkedin_auth_status", {"verify": True})["portability_token"]["check"]
+    assert check["valid"] is False
+    assert "Member Data Portability (Member) Default Company" in check["error"]
+
+
+def test_auth_status_verify_reports_missing_tokens(config, session, call) -> None:
+    config.access_token = ""
+    config.portability_token = ""
+    server = create_server(config, client=LinkedInAPIClient(config, session=session))
+    status = call(server, "linkedin_auth_status", {"verify": True})
+    assert status["member_token"]["check"] == {
+        "valid": False,
+        "error": "LINKEDIN_ACCESS_TOKEN is not set",
+    }
+    assert status["portability_token"]["check"]["error"] == "LINKEDIN_PORTABILITY_TOKEN is not set"
+    assert session.calls == []
 
 
 def test_userinfo_redacts_the_email_by_default(server, call, session) -> None:

@@ -141,8 +141,13 @@ LINKEDIN_TIMEOUT=30
 
 ## Part 5 — Verify
 
-Load the variables into the current shell (the commands print your identity and headline,
-not the tokens):
+The quickest check runs from any configured MCP client: ask it to call
+`linkedin_auth_status` with `verify=true`. It sends one request per token and reports
+`valid`, or an error that names the problem (expired token, the same token in both
+variables, a portability token from the wrong app).
+
+Without an MCP client, load the variables into the current shell (the commands print your
+identity and headline, not the tokens):
 
 ```bash
 set -a; . ./.env; set +a
@@ -270,5 +275,7 @@ Portal also ends its access.
 | HTTP 401 | Token expired or revoked, or replaced by a token with different scopes | Generate a new token with the full scope set |
 | HTTP 403 on `/v2/userinfo` or posting | Product missing on the member app | Products tab → add it, then generate a new token |
 | HTTP 403 on `memberSnapshotData` | Token from the wrong app, or member outside the EU/EEA/Switzerland | Use the portability app's token |
+| Both variables hold the same token | The member token was pasted twice | Generate the portability token from the portability app |
+| The portability token can read `/v2/userinfo`, but snapshot calls return 403 | It was generated from an app without *Member Data Portability API (Member)*, e.g. an app linked to your own Page; the token generator then offers `openid`, `profile`, … instead of only `r_dma_portability_self_serve` | Create a new app linked to *Member Data Portability (Member) Default Company* (an app's Page cannot be changed) |
 | HTTP 426 | Unsupported `Linkedin-Version` | Must be `202312` (the server sends it) |
 | `No data found for this memberId` | Snapshot not built yet, or the section is empty | Wait and retry |

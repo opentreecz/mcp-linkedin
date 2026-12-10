@@ -22,7 +22,7 @@ linkedin.com. The server never scrapes LinkedIn or automates its website.
 
 | Tool | Purpose | Token |
 |---|---|---|
-| `linkedin_auth_status` | Configured tokens and read-only mode (no API call) | — |
+| `linkedin_auth_status` | Configured tokens and read-only mode; `verify=true` checks both tokens against LinkedIn and explains mix-ups | — |
 | `linkedin_get_userinfo` | OpenID Connect identity and `person_urn`; email redacted unless `include_private` | member |
 | `linkedin_list_snapshot_domains` | Profile and private Member Snapshot domains | — |
 | `linkedin_get_profile_snapshot` | Read one domain (PROFILE, POSITIONS, SKILLS, …); contact details redacted unless `include_private` | portability |
