@@ -1,0 +1,49 @@
+# Weekly dependency updates. CI merges patch/minor updates once every check
+# passes and starts a release; see docs/ci-cd.md. Commit prefixes decide the
+# release: fix → patch release, chore/ci → no release.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Prague
+    # Bump the pins in requirements*.txt; change the ranges in pyproject.toml
+    # only when a new version falls outside them.
+    versioning-strategy: increase-if-necessary
+    groups:
+      python-runtime:
+        dependency-type: production
+      python-dev:
+        dependency-type: development
+    commit-message:
+      prefix: fix
+      prefix-development: chore
+      include: scope
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Prague
+    commit-message:
+      prefix: fix
+      include: scope
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Prague
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+      include: scope

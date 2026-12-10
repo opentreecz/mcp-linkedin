@@ -1,0 +1,54 @@
+name: Build
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Package version (PEP 440); empty builds a development version
+        type: string
+        default: ""
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Package version (PEP 440); empty builds a development version
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and verify
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version || '0.0.0.dev0' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Install tools
+        run: python -m pip install -r requirements-dev.txt
+      - name: Compile the sources
+        run: python -m compileall -q src scripts
+      - name: Build sdist and wheel
+        env:
+          SETUPTOOLS_SCM_PRETEND_VERSION: ${{ env.VERSION }}
+        run: python -m build
+      - name: Check the distribution metadata
+        run: python -m twine check --strict dist/*
+      - name: Smoke test the wheel in a clean environment
+        run: |
+          python -m venv /tmp/wheel-env
+          /tmp/wheel-env/bin/pip install --constraint requirements.txt dist/*.whl
+          /tmp/wheel-env/bin/mcp-linkedin --version
+          python scripts/smoke.py --stdio /tmp/wheel-env/bin/mcp-linkedin
+      - name: Upload the distributions
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
