@@ -106,12 +106,39 @@ jobs:
           labels: org.opencontainers.image.revision=${{ github.sha }}
           provenance: mode=max
           sbom: true
-      - name: Create the tag and GitHub release
+      # The tag is pushed with git: GitHub's Releases API cannot create tags in SHA-256
+      # repositories during their preview (HTTP 500). Re-runs keep an existing tag on
+      # the same commit.
+      - name: Push the tag
+        run: |
+          existing=$(git ls-remote origin "refs/tags/v${VERSION}" | cut -f1)
+          if [ -z "$existing" ]; then
+            git tag "v${VERSION}" "$GITHUB_SHA"
+            git push origin "v${VERSION}"
+          elif [ "$existing" != "$GITHUB_SHA" ]; then
+            echo "::error::Tag v${VERSION} already points to ${existing}, not ${GITHUB_SHA}."
+            exit 1
+          fi
+      # Only HTTP 500 (the SHA-256 preview bug) is tolerated; any other failure fails the job.
+      - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >-
-          gh release create "v${VERSION}" dist/*
-          --repo "$GITHUB_REPOSITORY"
-          --target "$GITHUB_SHA"
-          --title "v${VERSION}"
-          --generate-notes
+        run: |
+          if output=$(gh release create "v${VERSION}" dist/* --repo "$GITHUB_REPOSITORY" \
+              --verify-tag --title "v${VERSION}" --generate-notes 2>&1); then
+            echo "$output"
+            release="https://github.com/${GITHUB_REPOSITORY}/releases/tag/v${VERSION}"
+          elif grep -q 'HTTP 500' <<<"$output"; then
+            echo "$output"
+            echo "::warning::GitHub's Releases API returned HTTP 500 (known issue with SHA-256 repositories in preview). The tag and image are published; the wheel and sdist are attached to this run as the 'dist' artifact."
+            release="not created (HTTP 500); wheel and sdist are in this run's 'dist' artifact"
+          else
+            echo "$output"
+            exit 1
+          fi
+          {
+            echo "### Release v${VERSION}"
+            echo "- Image: \`${IMAGE}:${VERSION}\` (also \`:${VERSION%.*}\` and \`:latest\`)"
+            echo "- Tag: \`v${VERSION}\`"
+            echo "- GitHub release: ${release}"
+          } >> "$GITHUB_STEP_SUMMARY"

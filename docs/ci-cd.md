@@ -69,14 +69,23 @@ the latest `vX.Y.Z` tag:
 | `fix:`, `perf:` (including `fix(deps):`) | patch |
 | Only `ci`, `chore`, `docs`, `test`, `refactor`, … | no release |
 
-A release publishes:
+A release publishes, in this order:
 
-- `ghcr.io/opentreecz/mcp-linkedin:X.Y.Z`, `:X.Y` and `:latest` for linux/amd64 and
-  linux/arm64, with SBOM and provenance attestations;
-- the tag `vX.Y.Z` and a GitHub release with generated notes, the wheel and the sdist.
+1. `ghcr.io/opentreecz/mcp-linkedin:X.Y.Z`, `:X.Y` and `:latest` for linux/amd64 and
+   linux/arm64, with SBOM and provenance attestations;
+2. the tag `vX.Y.Z`, pushed with git;
+3. a GitHub release with generated notes, the wheel and the sdist.
 
-The image is pushed before the tag is created, so a failed run leaves no half-published
-release; re-run it.
+Step 3 currently fails on GitHub's side: its Releases API returns HTTP 500 for SHA-256
+repositories during their preview. The workflow downgrades exactly that error to a warning,
+keeps the wheel and sdist as the run's `dist` artifact, and resumes creating releases as
+soon as GitHub fixes it. Install a release from its tag meanwhile:
+
+```bash
+pip install "git+ssh://git@github.com/opentreecz/mcp-linkedin.git@vX.Y.Z"
+```
+
+The image is pushed before the tag, so a failed run leaves no tag behind; re-run it.
 
 Manual release: **Actions → Release → Run workflow**, with `auto` or a forced `patch`,
 `minor` or `major`. Start the first release (`v0.1.0`) this way.
@@ -97,9 +106,17 @@ Manual release: **Actions → Release → Run workflow**, with `auto` or a force
 
 ## SHA-256 repository
 
-This repository uses git's SHA-256 object format. `actions/checkout` supports it from v7,
-and the image is built from the checked-out directory (`context: .`) instead of BuildKit's
-git context. Watch the first Dependabot run: Dependabot does not document SHA-256 support.
+This repository uses git's SHA-256 object format (GitHub public preview since 2026-12-03).
+Verified on 2026-12-10:
+
+| Feature | Status |
+|---|---|
+| `actions/checkout` v7, git push/pull, tags pushed with git | Works |
+| Dependabot version updates and pull requests | Works |
+| GHCR image push (`context: .` instead of BuildKit's git context) | Works |
+| Releases API (`POST /repos/…/releases`) | HTTP 500, even for an existing tag |
+
+Report preview bugs in GitHub's SHA-256 repositories community discussion.
 
 ## Local equivalents
 
