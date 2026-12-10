@@ -98,20 +98,34 @@ only needed for the optional checks in Part 5 and the manual flow at the end.
 
 ## Part 3 — Portability app → `LINKEDIN_PORTABILITY_TOKEN`
 
-Available only to members located in the EU/EEA or Switzerland (EU Digital Markets Act).
-It gives read access to your complete profile (headline, About, positions, education,
+Available only to members whose **profile location** is in the EU/EEA or Switzerland (EU
+Digital Markets Act); LinkedIn reads the location on your profile, not your IP address. It
+gives read access to your complete profile (headline, About, positions, education,
 skills, …) and never writes anything.
 
-1. <https://www.linkedin.com/developers/apps> → **Create app** (a second app).
+The product is offered only to apps linked to LinkedIn's dedicated default Page. An app's
+Page is set when the app is created and cannot be changed, so get step 3 right.
+
+1. <https://www.linkedin.com/developers/apps/new>. It must be a new app: an app linked to
+   any other Page can never get this product.
 2. **App name:** e.g. `mcp-linkedin (portability)`.
-3. **LinkedIn Page:** search for and select **Member Data Portability (Member) Default
-   Company**. Do not create a Page for this app.
+3. **LinkedIn Page:** paste
+   `https://www.linkedin.com/company/member-data-portability-member-default-company` and
+   pick the result, *Member Data Portability (Member) Default Company* (also shown as
+   *Member-Only Default Company Page*). Searching by name returns look-alike Pages; the
+   URL avoids them. Do not create a Page.
 4. Upload a logo, accept the legal agreement, click **Create app**.
-5. **Products** tab → **Request access** on **Member Data Portability API (Member)** →
-   read and accept its terms.
+5. **Products** tab: **Member Data Portability API (Member)** must be listed with an
+   active **Request access** button. Click it and accept the terms; access is granted
+   immediately. If the product is missing or its button is disabled, the app is linked to
+   another Page: delete the app and start again at step 1. If LinkedIn asks for a privacy
+   policy URL, add it in the **Settings** tab (any page you control).
 6. **Auth** tab → add the same redirect URL as in 2.3.
-7. Token generator → select this app → tick **r_dma_portability_self_serve** →
-   **Request access token** → read the consent text → **Allow** → **Copy token**.
+7. Token generator → select this app. The only scope offered is
+   **r_dma_portability_self_serve**; if you see `openid`, `profile` or others, the wrong
+   app is selected. **Request access token** → read the consent text → **Allow** →
+   **Copy token**. A consent error means your profile location is outside the
+   EU/EEA/Switzerland.
 
 After your first consent LinkedIn starts building a snapshot of your data. Some sections
 can take a while to appear; until then the server returns an empty result with a note.
@@ -271,6 +285,8 @@ Portal also ends its access.
 | Symptom | Cause | Fix |
 |---|---|---|
 | **Request access** greyed out, mentions Member Data Portability | App linked to the portability default page | Create a new app linked to your own Page |
+| **Member Data Portability API (Member)** missing, or its **Request access** disabled | App linked to a Page other than the portability default Page (often a look-alike picked by name) | Create a new app and paste the Page URL from Part 3, step 3 |
+| Consent screen fails for the portability app | Profile location outside the EU/EEA/Switzerland | Set the location on your LinkedIn profile, then generate the token again |
 | Token generator reports a redirect URI error | Redirect URL missing on the app | Add `https://www.linkedin.com/developers/tools/oauth/redirect` (Auth tab) |
 | HTTP 401 | Token expired or revoked, or replaced by a token with different scopes | Generate a new token with the full scope set |
 | HTTP 403 on `/v2/userinfo` or posting | Product missing on the member app | Products tab → add it, then generate a new token |
